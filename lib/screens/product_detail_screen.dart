@@ -73,11 +73,21 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   }
 
 
-  Widget _mainImage() => AssetImg(
-    path: widget.product.imagePath,
+  Widget _mainImage() => Image.network(
+    widget.product.imagePath,
     width: double.infinity,
     height: 300,
     fit: BoxFit.cover,
+
+    errorBuilder: (context, error, stackTrace) {
+      return Container (
+        height: 300,
+        color: Colors.grey.shade200,
+        child: const Center(
+          child: Icon(Icons.image_not_supported, size: 50),
+        ),
+      );
+    },
   );
 
 
@@ -99,10 +109,15 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(7),
-              child: AssetImg(
-                path: widget.product.imagePath,
-                width: 62, height: 89,
+              child: Image.network(
+                widget.product.imagePath,
+                width: 62, 
+                height: 89,
                 fit: BoxFit.cover,
+
+                errorBuilder: (context, error, stackTrace) {
+                  return const Icon(Icons.broken_image);
+                },
               ),
             ),
           ),

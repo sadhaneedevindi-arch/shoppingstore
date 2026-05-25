@@ -53,7 +53,7 @@ class _MainScreenState extends State<MainScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
                 _navItem(0, Icons.home_outlined,         Icons.home_rounded,   'Home'),
-                _navItem(1, Icons.storefront_outlined, Icons.storefront, 'Women'),                _navFav(),
+                _navItem(1, Icons.message_outlined, Icons.message, 'Messages'),                _navFav(),
                 _navCart(),
                 _navItem(3, Icons.person_outline,        Icons.person_rounded, 'Profile'),
               ],

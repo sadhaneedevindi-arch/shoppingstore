@@ -78,12 +78,23 @@ class CartScreen extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  AssetImg(
-                    path: item.product.imagePath,
-                    width: 76,
-                    height: 76,
-                    fit: BoxFit.cover,
-                    radius: BorderRadius.circular(10),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image.network(
+                      item.product.imagePath,
+                      width: 76,
+                      height: 76,
+                      fit: BoxFit.cover,
+
+                      errorBuilder: (context, error, stackTrace) {
+                        return Container(
+                          width: 76,
+                          height: 76,
+                          color: Colors.grey.shade200,
+                          child: const Icon(Icons.broken_image),
+                        );
+                      },
+                    ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(

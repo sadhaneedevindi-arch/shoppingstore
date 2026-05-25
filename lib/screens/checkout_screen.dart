@@ -1,13 +1,19 @@
 import 'package:flutter/material.dart';
 import '../utils/app_theme.dart';
 import '../models/cart_provider.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import '../models/order_model.dart';
+import 'main_screen.dart';
 
 class CheckoutScreen extends StatefulWidget {
   final CartProvider cart;
   final double total;
 
   const CheckoutScreen(
-    {super.key, required this.cart, required this.total}
+    {super.key, 
+    required this.cart, 
+    required this.total}
   );
 
   @override
@@ -16,6 +22,7 @@ class CheckoutScreen extends StatefulWidget {
 
 class _CheckoutScreenState extends State<CheckoutScreen> {
   String _delivery = 'standard';
+
   final _nameCtrl = TextEditingController();
   final _phoneCtrl = TextEditingController();
   final _addCtrl = TextEditingController();
@@ -95,7 +102,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           shape: BoxShape.circle,
           border: active
               ? null
-              : Border.all(color: AppColors.border, width: 0.8),
+              : Border.all(
+                  color: AppColors.border, 
+                  width: 0.8
+                ),
       
         ),
         child: Center(
@@ -282,12 +292,39 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     ),
   );
 
-  void _confirm(BuildContext ctx) {
+  void _confirm(BuildContext ctx) async {
+
+    final user = FirebaseAuth.instance.currentUser;
+
+    final order = OrderModel(
+      userEmail: user?.email ?? "", 
+      address: _addCtrl.text, 
+      total: _grandTotal, 
+      
+      items: widget.cart.items.map((item) {
+        return {
+          'name': item.product.name,
+          'price': item.product.price,
+          'quantity': item.quantity,
+        };
+      }) .toList(),
+      
+      date: DateTime.now().toString(),
+    );
+
+    await FirebaseFirestore.instance
+        .collection('orders')
+        .add(order.toMap());
+
     showDialog(
       context: ctx,
+      barrierDismissible: false,
+
       builder: (_) => AlertDialog(
-        shape:
-          RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16)
+        ),
+        
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -298,16 +335,24 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 color: Color(0xFFE8F5E9),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.check_circle,
-                  color: AppColors.green, size: 40),
+              child: const Icon(
+                Icons.check_circle,
+                color: AppColors.green, 
+                size: 40
+              ),
             ),
             const SizedBox(height: 16),
-            const Text('Order Placed!',
-                style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.darkText)),
+
+            const Text(
+              'Order Placed!',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: AppColors.darkText
+              ),
+            ),
             const SizedBox(height: 8),
+
             const Text(
               'Your order has been placed successfully. Thank you for shopping!',
               textAlign: TextAlign.center,
@@ -320,19 +365,24 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           TextButton(
             onPressed: () {
               widget.cart.clear();
-              Navigator.of(ctx)
-                ..pop()
-                ..pop()
-                ..pop();
+
+              Navigator.of(context).pushAndRemoveUntil(
+                MaterialPageRoute(
+                  builder: (_) => const MainScreen(),
+                ),
+                (route) => false,
+              );
             },
-            child: const Text('Back to Home',
-                style: TextStyle(color: AppColors.primary)),
+            
+            child: const Text (
+              'Back to Home',
+              style: TextStyle(
+                color: AppColors.primary,
+              ),
+            ),
           ),
         ],
       ),
     );
   }
-
-
 }
-

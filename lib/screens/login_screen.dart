@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import '../utils/app_theme.dart';
 import 'main_screen.dart';
+import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -12,6 +14,7 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   bool _isLogin = true;
   bool _obscure = true;
+  bool _isLoading = false; 
   final _emailCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
 
@@ -22,9 +25,129 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _go() => Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const MainScreen()),
+  Future<void> _login() async {
+    final email = _emailCtrl.text.trim();
+    final pass  = _passCtrl.text.trim();
+
+    if (email.isEmpty || pass.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please enter your email and password'),
+          backgroundColor: Colors.orange,
+        ),
       );
+      return; 
+    }
+
+    if (!email.contains('@') || !email.contains('.')) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please enter a valid email address'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isLoading = true); 
+
+    try {
+      await FirebaseAuth.instance.signInWithEmailAndPassword(
+        email: email,
+        password: pass,
+      );
+
+      if (mounted) {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const MainScreen()),
+        );
+      }
+    } on FirebaseAuthException catch (e) {
+      String message = 'Login failed. Please try again.';
+      if (e.code == 'user-not-found')  message = 'No account found with this email.';
+      if (e.code == 'wrong-password')  message = 'Incorrect password. Try again.';
+      if (e.code == 'invalid-email')   message = 'Invalid email format.';
+      if (e.code == 'user-disabled')   message = 'This account has been disabled.';
+      if (e.code == 'too-many-requests') message = 'Too many attempts. Try later.';
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(message),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false); 
+    }
+  }
+
+  Future<void> _register() async {
+    final email = _emailCtrl.text.trim();
+    final pass  = _passCtrl.text.trim();
+
+    if (email.isEmpty || pass.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please enter your email and password'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
+    if (!email.contains('@') || !email.contains('.')) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please enter a valid email address'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
+    if (pass.length < 6) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Password must be at least 6 characters'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isLoading = true);
+
+    try {
+      await FirebaseAuth.instance.createUserWithEmailAndPassword(
+        email: email,
+        password: pass,
+      );
+
+      if (mounted) {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const MainScreen()),
+        );
+      }
+    } on FirebaseAuthException catch (e) {
+      String message = 'Registration failed. Please try again.';
+      if (e.code == 'email-already-in-use') message = 'An account already exists with this email.';
+      if (e.code == 'weak-password')        message = 'Password is too weak. Use 6+ characters.';
+      if (e.code == 'invalid-email')        message = 'Invalid email format.';
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(message),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -37,7 +160,6 @@ class _LoginScreenState extends State<LoginScreen> {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               const SizedBox(height: 44),
-
 
               Container(
                 width: 120,
@@ -55,51 +177,50 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              const Text('AVENIDE',
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: AppColors.primary,
-                letterSpacing: 3
+              const Text(
+                'AVENIDE',
+                style: TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.primary,
+                  letterSpacing: 3,
                 ),
-                ),
+              ),
               const SizedBox(height: 4),
-              const Text('Your Fashion Destination',
-              style: TextStyle(
-                fontSize: 13, color: AppColors.greyText
-                ),
-                ),
+              const Text(
+                'Your Fashion Destination',
+                style: TextStyle(fontSize: 13, color: AppColors.greyText),
+              ),
               const SizedBox(height: 32),
-
 
               Align(
                 alignment: Alignment.centerLeft,
-                child: Text('Email',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: AppColors.greyText,
-                  fontWeight: FontWeight.w500
-                ),
+                child: Text(
+                  'Email',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.greyText,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
               const SizedBox(height: 6),
               TextField(
                 controller: _emailCtrl,
                 keyboardType: TextInputType.emailAddress,
-                decoration: const InputDecoration(
-                  hintText: 'you@example.com'),
+                decoration: const InputDecoration(hintText: 'you@example.com'),
               ),
               const SizedBox(height: 14),
 
-
               Align(
                 alignment: Alignment.centerLeft,
-                child: Text('Password',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: AppColors.greyText,
-                  fontWeight: FontWeight.w500
-                ),
+                child: Text(
+                  'Password',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.greyText,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
               const SizedBox(height: 6),
@@ -116,56 +237,55 @@ class _LoginScreenState extends State<LoginScreen> {
                       size: 18,
                       color: AppColors.greyText,
                     ),
-                    onPressed: () =>
-                        setState(() => _obscure = !_obscure),
+                    onPressed: () => setState(() => _obscure = !_obscure),
                   ),
                 ),
               ),
               const SizedBox(height: 8),
 
-
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton(
-                  onPressed: () {},
+                  onPressed: _forgotPassword, 
                   style: TextButton.styleFrom(
                     padding: EdgeInsets.zero,
-                    minimumSize: Size.zero),
-                  child: const Text('Forgot password?',
-                  style: TextStyle(
-                    fontSize: 12, color: AppColors.primary
+                    minimumSize: Size.zero,
                   ),
+                  child: const Text(
+                    'Forgot password?',
+                    style: TextStyle(fontSize: 12, color: AppColors.primary),
                   ),
                 ),
               ),
               const SizedBox(height: 16),
 
-
               ElevatedButton(
-                onPressed: _go,
-                child: const Text('SIGN IN'),
+                onPressed: _isLoading ? null : _login, 
+                child: _isLoading
+                    ? const SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(
+                          color: Colors.white,
+                          strokeWidth: 2,
+                        ),
+                      )
+                    : const Text('SIGN IN'),
               ),
               const SizedBox(height: 18),
 
-
               Row(children: [
-                const Expanded(
-                  child: Divider(color: AppColors.border
-                  ),
-                ),
+                const Expanded(child: Divider(color: AppColors.border)),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 10),
-                  child: Text('or continue with',
-                  style: TextStyle(
-                    fontSize: 12, color: AppColors.greyText
-                  ),
+                  child: Text(
+                    'or continue with',
+                    style: TextStyle(fontSize: 12, color: AppColors.greyText),
                   ),
                 ),
-                const Expanded(
-                  child: Divider(color: AppColors.border)),
+                const Expanded(child: Divider(color: AppColors.border)),
               ]),
               const SizedBox(height: 18),
-
 
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -186,34 +306,34 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               const SizedBox(height: 24),
 
-
               OutlinedButton(
-                onPressed: _go,
+                onPressed: _isLoading ? null : _register, 
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.primary,
-                  side: const BorderSide(
-                    color: AppColors.primary, width: 1.5),
-                    minimumSize:
-                      const Size(double.infinity, 52),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12)
-                    ),
+                  side: const BorderSide(color: AppColors.primary, width: 1.5),
+                  minimumSize: const Size(double.infinity, 52),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                   textStyle: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.bold,
-                    letterSpacing: 0.5),
+                    letterSpacing: 0.5,
+                  ),
                 ),
                 child: const Text('CREATE ACCOUNT'),
               ),
               const SizedBox(height: 16),
 
-
               TextButton(
-                onPressed: _go,
-                child: const Text('Skip for now',
-                style: TextStyle(
-                  fontSize: 13, color: AppColors.greyText
-                ),
+                onPressed: () {
+                  Navigator.of(context).pushReplacement(
+                    MaterialPageRoute(builder: (_) => const MainScreen()),
+                  );
+                },
+                child: const Text(
+                  'Skip for now',
+                  style: TextStyle(fontSize: 13, color: AppColors.greyText),
                 ),
               ),
               const SizedBox(height: 24),
@@ -224,53 +344,50 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  Widget _socialBtn({required Widget icon}) => Container(
-    width: 78,
-    height: 44,
-    decoration: BoxDecoration(
-      color: AppColors.white,
-      border:
-        Border.all(color: AppColors.border, width: 0.8),
-        borderRadius: BorderRadius.circular(10),
-    ),
-    child: Center(child: icon),
-  );
-}
+  // ── FIX 3: Forgot password now actually sends reset email ─────────────────
+  Future<void> _forgotPassword() async {
+    final email = _emailCtrl.text.trim();
 
-class _LogoPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final blue = Paint()
-      ..color = const Color(0xFF1B4B8A)
-      ..strokeWidth = 3
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
+    if (email.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Enter your email first, then tap Forgot password'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
 
-    final orange = Paint()
-      ..color = const Color(0xFFE07030)
-      ..strokeWidth = 2.5
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round;
-
-
-    final path = Path()
-      ..moveTo(size.width * 0.5, size.height * 0.1)
-      ..lineTo(size.width * 0.85, size.height * 0.75)
-      ..moveTo(size.width * 0.15, size.height * 0.75)
-      ..lineTo(size.width * 0.5, size.height * 0.1)
-      ..moveTo(size.width * 0.28, size.height * 0.52)
-      ..lineTo(size.width * 0.72, size.height * 0.52);
-    canvas.drawPath(path, blue);
-
-
-    final arrow = Path()
-      ..moveTo(size.width * 0.58, size.height * 0.28)
-      ..lineTo(size.width * 0.78, size.height * 0.08)
-      ..lineTo(size.width * 0.92, size.height * 0.22);
-    canvas.drawPath(arrow, orange);
+    try {
+      await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Password reset email sent! Check your inbox.'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    } on FirebaseAuthException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e.message ?? 'Failed to send reset email'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
   }
 
-  @override
-  bool shouldRepaint(_) => false;
+  Widget _socialBtn({required Widget icon}) => Container(
+        width: 78,
+        height: 44,
+        decoration: BoxDecoration(
+          color: AppColors.white,
+          border: Border.all(color: AppColors.border, width: 0.8),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Center(child: icon),
+      );
 }

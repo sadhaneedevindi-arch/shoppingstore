@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import '../utils/app_theme.dart';
 import 'login_screen.dart';
+import 'order_history_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -53,18 +55,23 @@ class ProfileScreen extends StatelessWidget {
         ),
       ),
       const SizedBox(width: 16),
-      const Expanded(
+      Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('John David',
-          style: TextStyle(
+          Text(
+            FirebaseAuth.instance.currentUser?.displayName ??
+                'User',
+          style: const TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.bold,
             color: AppColors.white
           ),
           ),
-          SizedBox(height: 4),
-          Text('john.david@gmail.com',
-          style: TextStyle(fontSize: 12, color: Colors.white70)
+          
+          const SizedBox(height: 4),
+          Text(
+            FirebaseAuth.instance.currentUser?.email ??
+                'No Email',
+          style: const TextStyle(fontSize: 12, color: Colors.white70)
           ),
         ]),
       ),
@@ -107,8 +114,20 @@ class ProfileScreen extends StatelessWidget {
   Widget _menu(BuildContext ctx) => Container(
     color: AppColors.white,
     child: Column(children: [
-      _item(Icons.shopping_bag_outlined, 'My Orders',
-          const Color(0xFFFF9800), () {}),
+      _item(
+        Icons.shopping_bag_outlined, 
+        'My Orders',
+        const Color(0xFFFF9800),
+        () {
+          Navigator.push(
+            ctx,
+            MaterialPageRoute(
+              builder: (_) =>
+                const OrderHistoryScreen(),
+            ),
+          );
+        },
+      ),
       _item(Icons.favorite_border, 'Wishlist', AppColors.red, () {}),
       _item(Icons.location_on_outlined, 'Saved Addresses',
           AppColors.green, () {}),
@@ -120,10 +139,14 @@ class ProfileScreen extends StatelessWidget {
         Icons.logout,
         'Log Out',
         AppColors.red,
-        () => Navigator.of(ctx).pushAndRemoveUntil(
+        () async {
+          await FirebaseAuth.instance.signOut();
+
+          Navigator.of(ctx).pushAndRemoveUntil(
           MaterialPageRoute(builder: (_) => const LoginScreen()),
           (r) => false,
-        ),
+          );
+        },
         labelColor: AppColors.red,
       ),
     ]),
